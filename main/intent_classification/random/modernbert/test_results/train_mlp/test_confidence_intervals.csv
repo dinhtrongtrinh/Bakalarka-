@@ -1,0 +1,2 @@
+classifier,parameters,validation_macro_f1,test_samples,test_accuracy,test_accuracy_ci_95_low,test_accuracy_ci_95_high,test_macro_f1,test_macro_f1_ci_95_low,test_macro_f1_ci_95_high,bootstrap_resamples,bootstrap_seed
+mlp,"{""hidden_layer_sizes"": [1024, 512]}",0.5978380294169767,288,0.5729166666666666,0.5138888888888888,0.6319444444444444,0.5581770338003025,0.4838768774195286,0.5859425851518891,2000,42

@@ -1,0 +1,2 @@
+classifier,parameters,validation_macro_f1,test_samples,test_accuracy,test_accuracy_ci_95_low,test_accuracy_ci_95_high,test_macro_f1,test_macro_f1_ci_95_low,test_macro_f1_ci_95_high,bootstrap_resamples,bootstrap_seed
+logistic_regression,"{""C"": 112.88378916846884}",0.6546744678323626,288,0.6493055555555556,0.5971354166666667,0.7048611111111112,0.6345454740191581,0.5607834028100047,0.6625754254978632,2000,42

@@ -1,0 +1,2 @@
+classifier,parameters,validation_macro_f1,test_samples,test_accuracy,test_accuracy_ci_95_low,test_accuracy_ci_95_high,test_macro_f1,test_macro_f1_ci_95_low,test_macro_f1_ci_95_high,bootstrap_resamples,bootstrap_seed
+knn,"{""n_neighbors"": 18}",0.41389234547129283,288,0.4131944444444444,0.3576388888888889,0.46875,0.39873244517207357,0.32800858614023237,0.4274082365619753,2000,42

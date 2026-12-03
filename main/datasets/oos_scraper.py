@@ -7,7 +7,7 @@ dataset = load_dataset(
     "fewshot-goes-multilingual/cs_squad-3.0",
     split="train",
 )
-candidates = dataset.shuffle(seed=42).select(range(50))
+candidates = dataset.shuffle(seed=42).select(range(200))
 
 # output_path - absulutni cesta (presna dana adresa)
 output_path = Path(__file__).resolve().parent / "raw" / "dataset_OOS.jsonl"
