@@ -1,0 +1,14 @@
+{
+  "test_examples": 288,
+  "logistic_regression_C": 483.2930238571752,
+  "accuracy_reference": 0.7673611111111112,
+  "accuracy_nvfp4": 0.7569444444444444,
+  "macro_f1_reference": 0.7642154142154142,
+  "macro_f1_nvfp4": 0.7576895069155132,
+  "prediction_agreement": 0.8576388888888888,
+  "embedding_cosine_mean": 0.8946151733398438,
+  "embedding_cosine_min": 0.6987602114677429,
+  "weight_file_bytes_reference": 1230360616,
+  "weight_file_bytes_nvfp4": 173386028,
+  "weight_file_reduction": 0.8590770659063424
+}

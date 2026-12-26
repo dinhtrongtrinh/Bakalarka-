@@ -1,0 +1,44 @@
+[embeddinggemma]
+backend = "sentence_transformers"
+source = "google/embeddinggemma-300m"
+prompt = "task: classification | query: "
+
+[modernbert]
+backend = "sentence_transformers"
+source = "nomic-ai/modernbert-embed-base"
+prompt = "classification: "
+attention = "sdpa"
+
+[embeddinggemma_triplet]
+backend = "sentence_transformers"
+path = "outputs/models/embeddinggemma_triplet/merged_model"
+split = "random"
+prompt = "task: classification | query: "
+
+[embeddinggemma_cross_entropy]
+backend = "sentence_transformers"
+path = "outputs/models/embeddinggemma_cross_entropy/merged_model"
+split = "random"
+prompt = "task: classification | query: "
+
+[embeddinggemma_q8_0]
+backend = "gguf"
+path = "outputs/models/embeddinggemma-300m-qat-Q8_0.gguf"
+fallback_path = "../../main/quantized_models/models/embeddinggemma-300m-qat-Q8_0.gguf"
+quantization = "Q8_0"
+prompt = "task: classification | query: "
+
+[embeddinggemma_q4_0]
+backend = "gguf"
+path = "outputs/models/embeddinggemma-300m-qat-Q4_0.gguf"
+fallback_path = "../../main/quantized_models/models/embeddinggemma-300m-qat-Q4_0.gguf"
+quantization = "Q4_0"
+prompt = "task: classification | query: "
+
+[embeddinggemma_triplet_nvfp4]
+# Use a checkpoint explicitly unpacked by quantization/quantize_nvfp4.py.
+backend = "sentence_transformers"
+path = "outputs/models/embeddinggemma_triplet_nvfp4_decoded"
+device = "cpu"
+split = "random"
+prompt = "task: classification | query: "

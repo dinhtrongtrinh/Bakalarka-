@@ -1,0 +1,19 @@
+{
+  "train_generators": [
+    "gemini",
+    "claude"
+  ],
+  "evaluation_generator": "openai",
+  "random_state": 42,
+  "validation_fraction_of_evaluation_generator": 0.5,
+  "counts": {
+    "train": 1186,
+    "validation": 347,
+    "test": 347
+  },
+  "oos_counts": {
+    "train": 66,
+    "validation": 67,
+    "test": 67
+  }
+}
