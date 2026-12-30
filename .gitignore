@@ -65,3 +65,24 @@ Desktop.ini
 
 /main/trained_models/all_loss_3_sentences/datasets_triplets
 /main/trained_models/all_loss_3_sentences/unsloth_compiled_cache
+
+# LaTeX / latexmk – generované soubory reportu
+/report.aux
+/report.fdb_latexmk
+/report.fls
+/report.idx
+/report.ilg
+/report.ind
+/report.log
+/report.out
+/report.toc
+/report.lof
+/report.lot
+/report.bbl
+/report.blg
+/report.bcf
+/report.run.xml
+/report.synctex
+/report.synctex.gz
+/report.synctex(busy)
+/report.pdf

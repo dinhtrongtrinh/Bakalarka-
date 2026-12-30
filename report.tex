@@ -1,0 +1,640 @@
+% !TeX program = pdflatex
+% ctuthesis template (Tomáš Hejda):
+% https://github.com/tohecz/ctuthesis
+% Create an Overleaf project from this template and set report.tex as the main document:
+% https://www.overleaf.com/latex/templates/latex-template-for-theses-at-ctu-in-prague/pvmfzyzcdzxg
+% The template requires its original ctuthesis.cls, ctuth-*.tex and logo files.
+
+\documentclass[oneside]{ctuthesis}
+
+\ctusetup{
+    mainlanguage = english,
+    titlelanguage = english,
+    doctype = B,
+    % For B4BPROJ6, only the document type label is customised.
+    doctype-czech = {Semestrální projekt},
+    doctype-english = {Semester Project},
+    faculty = F3,
+    title-czech = {Doladění vnořovacího modelu pro rozpoznávání intentů
+        v češtině a jeho kvantizace pro nasazení na CPU a GPU},
+    title-english = {Fine-tuning and Quantization of an Embedding Model
+        for Czech Intent Recognition on CPU and GPU},
+    subtitle-czech = {B4BPROJ6},
+    subtitle-english = {B4BPROJ6},
+    author = {Martin [surname]},
+    supervisor = {[supervisor name]},
+    department-czech = {[název katedry]},
+    department-english = {[department name]},
+    % Academic year 2026/2027; update the date upon submission.
+    month = 1,
+    year = 2027,
+    keywords-czech = {},
+    keywords-english = {},
+    front-specification = false,
+    front-list-of-figures = false,
+    front-list-of-tables = false
+}
+
+\ctuprocess
+\usepackage{booktabs}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
+
+% Complete the abstracts and keywords after writing the report.
+\begin{abstract-czech}
+    % Czech summary of the objectives, methods, results and conclusions.
+\end{abstract-czech}
+
+\begin{abstract-english}
+    % English abstract.
+\end{abstract-english}
+
+\begin{thanks}
+    % Complete if needed.
+\end{thanks}
+
+\begin{declaration}
+    % Complete according to faculty requirements and the work actually performed.
+\end{declaration}
+
+\begin{document}
+% The template generates the title page, abstracts and table of contents.
+\maketitle
+
+% 1. Introduction
+\chapter{Introduction}
+\label{sec:introduction}
+
+\section{Motivation}
+
+\section{Project Objectives}
+
+% 2. Theoretical background and analysis of available methods
+\chapter{Theoretical Background}
+\label{sec:theory}
+
+\section{Intent Recognition}
+
+\section{Embedding Models}
+
+\subsection{Tokenization, Encoding, and Text Representation}
+
+\subsection{Vector Similarity Measures}
+
+\subsection{Contrastive Learning and Matryoshka Representation}
+
+\section{Classification Methods}
+
+\section{Comparison and Selection of Embedding Models}
+
+\section{Intent Classifier Requirements}
+
+% 3. Dataset creation (pipeline/1_create_dataset and 2_split_dataset)
+\chapter{Dataset Creation}
+\label{sec:dataset}
+
+\section{Intent Taxonomy Design}
+\label{subsec:taxonomy}
+
+The customer support domain of Alza was selected based on the recommendation of
+the project supervisor. This domain provides a practical setting for studying
+intent recognition, as customers can contact an online retailer for different
+reasons, such as requesting an invoice, reporting a defective product or asking
+about delivery options.
+
+The intent taxonomy was assembled manually using the categories and
+subcategories available on the Alza customer support website.\footnote{Alza.cz
+customer support: \url{https://www.alza.cz/contact-and-support}.}
+The existing structure was used as the basis for the taxonomy rather than
+defining a new set of categories from scratch. The resulting taxonomy contains
+five main customer support categories and 56 more specific customer intents.
+The number of intents in each category is shown in
+Table~\ref{tab:intent_categories}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Distribution of customer intents across the main categories.}
+    \label{tab:intent_categories}
+    \begin{tabular}{lr}
+        \toprule
+        Main category & Number of intents \\
+        \midrule
+        Orders and payments & 11 \\
+        Services & 18 \\
+        Warranty claims and returns & 9 \\
+        My account & 6 \\
+        Other & 12 \\
+        \midrule
+        Total & 56 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The file \texttt{intents\_tree.py} stores the taxonomy as a nested Python
+dictionary. Each main category has an identifier, a Czech title,
+a description, a source URL and a list of sub-intents. Each customer sub-intent
+contains its own identifier, Czech title, description and source URL.
+For example, the category Orders and payments contains the intent
+\texttt{order\_invoice\_request}, which represents a request to receive an
+invoice or credit note. The descriptions provide additional semantic context
+when generating synthetic utterances.
+
+Although the taxonomy is hierarchical, the classification task is treated as
+a flat, single-label classification problem. The leaf intents are used as
+the target classes because they describe more specific customer goals than the
+main categories. For instance, knowing that a request concerns orders and
+payments is useful, but distinguishing an invoice request from a delayed order
+provides more information about the type of assistance required. The main
+category is retained as additional information in the dataset.
+
+A separate out-of-scope (OOS) class was added for requests outside the customer
+support domain. The resulting classification task therefore contains 57
+possible labels: 56 customer intents and one OOS class. Some of the customer
+intents have similar meanings, since they originate from different sections of
+the website. The rules for distinguishing such cases are described in the
+annotation manual and discussed in Section~\ref{subsec:annotation}.
+
+\section{Synthetic Utterance Generation}
+\label{subsec:generation}
+
+A publicly available labelled dataset of Alza customer support messages was
+not available for this project. Writing a large number of customer utterances
+manually would have been time-consuming. Therefore, large language models
+(LLMs) were used to generate synthetic Czech customer messages based on the
+intent taxonomy defined in the previous section. This approach made it possible
+to prepare a dataset of sufficient size while focusing the project on intent
+classification, model fine-tuning and quantization.
+
+\subsection{Selection of Generative Models}
+\label{subsec:generator_selection}
+
+Three generative models from different providers were used:
+
+\begin{itemize}
+    \item Claude Haiku (\texttt{claude-haiku-5-5}),
+    \item Gemini Flash (\texttt{gemini-3.8-flash}),
+    \item GPT-4o mini (\texttt{gpt-4o-mini}).
+\end{itemize}
+
+The selection was based primarily on previous experience with these model
+families and their widespread use. The models were not selected through a
+systematic benchmark of their ability to generate Czech customer messages.
+
+Using three different generators was intended to increase the diversity of the
+synthetic utterances. Each model can formulate the same customer request
+differently, even when given the same intent description. Moreover, preserving
+the identity of the generator made it possible to investigate whether the
+source of the training data affects classification performance. In particular,
+a classifier trained on utterances from two generators can be evaluated on
+utterances from the remaining generator, as described in
+Section~\ref{subsec:splits}.
+
+Each model generated ten utterances for every customer intent. This number
+was chosen as a practical compromise between the size of the dataset and
+the main focus of the project, rather than as an empirically determined
+optimal sample size. With 56 customer intents and three generators, this
+produced 1,680 synthetic customer utterances:
+\[
+    56 \times 3 \times 10 = 1680.
+\]
+This satisfies the project's minimum requirement of 1,200 customer
+utterances. The number of examples was not increased further at this stage,
+as the primary objective was to investigate embedding models and their
+classification performance. The effect of a larger dataset on classification
+accuracy was not established by this choice.
+
+\subsection{Prompt Design}
+\label{subsec:prompt_design}
+
+The initial prompt was prepared with the assistance of a generative AI tool.
+The generation procedure uses two types of prompts: a system prompt, which
+defines the general behaviour of the model, and a user prompt, which contains
+the instructions for generating utterances for a particular intent.
+
+The system prompt instructs the model to generate synthetic Czech customer
+messages for an online retailer. It also specifies that the messages should
+be written from the customer's perspective, rather than as responses from
+customer support. The model is instructed not to invent store policies or
+include real personal information.
+
+The user prompt is constructed dynamically for each intent. In the original
+implementation used to create the dataset, it includes the intent identifier,
+title and description, together with the corresponding main category and the
+path in the taxonomy. It also specifies the required number of utterances
+for each linguistic style and the length range of 15 to 60 words. Additional
+instructions encourage variation in the situations described, sentence
+structure and wording, while keeping each message focused on the assigned
+intent. An excerpt from the original Czech prompt is shown below:
+
+\begin{quote}
+    \small
+    Vygeneruj zákaznické výpovědi pro tento koncový intent:\par
+    \medskip
+    Každá zpráva řeší právě zadaný intent. Přirozeně vysvětli okolnosti
+    a požadované řešení.
+\end{quote}
+
+The expected response is a JSON object with five keys corresponding to the
+five linguistic styles, each containing a list of generated messages. This
+structured format enables the Python script to parse the response, check the
+number of messages in each style and process the utterances automatically.
+Previously accepted messages are included in subsequent prompts to discourage
+repetition, and only the remaining number of messages is requested. The
+validated utterances are subsequently stored as individual JSONL records.
+
+The generator was later rewritten with a shorter English-language prompt
+while retaining the same core instructions, output structure and style
+categories. The existing dataset was generated using the earlier version;
+the rewritten prompt was not used to regenerate the dataset. Its ability to
+produce equally diverse and semantically accurate utterances has therefore
+not been experimentally verified.
+
+\subsection{Linguistic Diversity of Utterances}
+\label{subsec:linguistic_diversity}
+
+Customers can express the same intent in different ways. They may use formal
+or colloquial language, omit Czech diacritics or express varying degrees of
+urgency. To introduce such variation into the synthetic dataset, five
+linguistic styles were selected with the assistance of a generative AI tool:
+
+\begin{itemize}
+    \item \textbf{Formal:} polite requests written in standard Czech.
+    \item \textbf{Colloquial:} informal language with colloquial expressions
+    and natural slang.
+    \item \textbf{No diacritics:} utterances written using ASCII characters
+    only, reflecting messages typed without Czech diacritics.
+    \item \textbf{Conversational:} natural, neutral messages resembling
+    customer support conversations.
+    \item \textbf{Urgent:} impatient or urgent requests for a quick resolution.
+\end{itemize}
+
+For each customer intent, every generator was instructed to produce two
+utterances in each style. Across 56 customer intents and three generators,
+this corresponds to 336 utterances per requested style, for a total of 1,680
+synthetic customer messages. Table~\ref{tab:style_examples} shows examples
+from GPT-4o mini for the same intent, \texttt{order\_invoice\_request}.
+The examples are presented in the original Czech. Their style categories
+are inferred from the order in which the generator saved the messages,
+since the JSONL records do not contain a separate style field.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Examples of the five linguistic styles for an invoice or credit note request.}
+    \label{tab:style_examples}
+    \begin{tabular}{@{}p{0.21\linewidth}p{0.73\linewidth}@{}}
+        \toprule
+        Style & Czech utterance \\
+        \midrule
+        Formal & Dobrý den, rád bych Vás požádal o zaslání faktury k mé nedávné objednávce č. 10245. Bylo by možné fakturu poslat na mou e-mailovou adresu? Děkuji za pomoc. \\
+        Colloquial & Ahoj, potřeboval bych poslat fakturu k objednávce 10245. Když na to máte čas, hoďte mi ji prosím na mail. Díky! \\
+        No diacritics & Ahoj, prosim vas, poslete mi fakturu k objednavce 10245 na email. Potrebuju to co nejdriv. \\
+        Conversational & Dobrý den, objednal jsem si iPhone 15, ale zapomněl jsem si vyžádat fakturu. Mohl byste mi ji prosím poslat na můj e-mail? Ocenil bych to. \\
+        Urgent & Musím ihned dostat dobropis k objednávce 20356! Zboží přišlo v katastrofálním stavu a vážně to potřebuju vyřešit! Urgétně! \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The range of 15 to 60 words per message was also adopted following an
+AI-generated recommendation. The intention was to accommodate messages
+ranging from a customer chat message to a short email. The range was not
+selected through an experimental comparison of different utterance lengths.
+As a consequence, short or fragmentary customer requests are not represented
+in the synthetic customer dataset.
+
+Although the urgent style can include expressions of anger or frustration,
+it does not distinguish between a customer under time pressure and a strongly
+angry customer. The need for a separate style representing highly dissatisfied
+customers was identified after the dataset had already been generated.
+Introducing such a style would be a useful future extension, but it was not
+added to the dataset used in the experiments.
+
+\subsection{Generator Implementation}
+\label{subsec:generator_implementation}
+
+The generation pipeline is implemented in Python. A common OpenAI-compatible
+chat completions interface is used to communicate with the different model
+providers. The active provider, model identifier, request settings and
+generation parameters are specified in a configuration file. This allows
+the same generation procedure to be applied to multiple models without
+changing the core implementation.
+
+\paragraph{Generation procedure.}
+The generation is performed independently for each intent and each model.
+For every linguistic style $s$, the script maintains a target number of
+messages $T_s$ and the number of already accepted messages $A_s$.
+The number of messages still required is
+
+\[
+    M_s = T_s - A_s.
+\]
+
+In this dataset, $T_s = 2$ for all five styles. The generation procedure
+consists of the following steps:
+
+\begin{enumerate}
+    \item Load the intent taxonomy and determine the target number of
+    utterances for each linguistic style.
+    \item Construct a prompt containing the selected intent, the remaining
+    quotas and the previously accepted messages.
+    \item Send the prompt to the selected model and parse its JSON response.
+    \item Validate the returned utterances and reject invalid or duplicate
+    messages. Retain valid messages up to the quota for each style.
+    \item Repeat the request for the remaining messages until all quotas
+    are satisfied or the configured generation-round limit is reached.
+    \item Save the completed set of utterances and proceed to the next intent.
+\end{enumerate}
+
+\paragraph{Response validation.}
+The parsed response must be a JSON object containing exactly the five
+expected style keys, each associated with a list of strings. Individual
+messages are normalised by collapsing consecutive whitespace. A message
+must contain at least one alphabetic character and between 15 and 60
+whitespace-separated words. Messages assigned to the no-diacritics style
+must additionally contain only ASCII characters. Invalid responses trigger
+another generation round, while individual invalid messages are discarded.
+If the requested number of valid messages cannot be obtained within the
+configured limit, the generation fails rather than silently accepting
+an incomplete set.
+
+\paragraph{Duplicate detection.}
+A normalised textual fingerprint is computed for each candidate message
+using the following transformations:
+
+\begin{itemize}
+    \item case folding and Unicode NFKD normalisation;
+    \item removal of combining marks, including Czech diacritics;
+    \item extraction of word characters and standardisation of whitespace;
+    \item replacement of each consecutive sequence of digits with the token
+    \texttt{NUMBER}.
+\end{itemize}
+
+For example, the illustrative strings \emph{Faktura 123!} and
+\emph{faktura 456?} both produce the fingerprint
+\texttt{faktura NUMBER}. Thus, changes in capitalisation, punctuation,
+diacritics or order numbers alone do not generally create a distinct
+accepted message. Fingerprints are compared across all five styles within
+the current intent and model. This method does not detect all semantic
+paraphrases, nor does the generator compare fingerprints globally across
+different intents or models. The automatic checks also do not establish
+whether each message actually expresses its assigned intent.
+
+\paragraph{Data storage.}
+The generated messages are stored in UTF-8 encoded JSON Lines (JSONL)
+files, one per generator. Each line contains a JSON object with the fields
+\texttt{text}, \texttt{intent\_id}, \texttt{main\_intent},
+\texttt{provider} and \texttt{model}. During generation, the script writes
+to a temporary partial-output file. This file is renamed to the final
+dataset filename only after every intent has been processed successfully.
+
+The generator was subsequently refactored while preserving the main
+validation rules, fingerprint algorithm and output record structure.
+The existing 1,680 synthetic customer records were checked offline against
+these structural and textual requirements. No new model requests were made
+using the refactored implementation, so these checks do not demonstrate
+that it would generate a dataset of equivalent linguistic or semantic
+quality.
+
+\section{Out-of-Scope (OOS) Utterances}
+\label{subsec:oos}
+
+An intent classification system should be able to identify requests that
+fall outside its supported domain instead of assigning every input to one
+of the known customer support intents. The project specification explicitly
+requires at least 200 out-of-scope (OOS) utterances. Therefore, 200 additional
+Czech utterances were included in the dataset, meeting this minimum
+requirement.
+
+The Czech question-answering dataset CS SQuAD was selected as a source of
+general questions outside the customer support domain. The choice was based
+on an AI-assisted recommendation rather than a systematic comparison of
+alternative datasets. The dataset was accessed using the Hugging Face
+Datasets library under the identifier
+\path{fewshot-goes-multilingual/cs_squad-3.0}.\footnote{CS SQuAD dataset
+repository: \url{https://huggingface.co/datasets/fewshot-goes-multilingual/cs_squad-3.0}.}
+Unlike the synthetic customer messages, these utterances were obtained from
+an existing dataset rather than generated by one of the three language
+models.
+
+The extraction procedure is implemented in \texttt{oos\_scraper.py}:
+
+\begin{enumerate}
+    \item Load the training split of CS SQuAD.
+    \item Shuffle the records using a fixed random seed of 42.
+    \item Select the first 200 records from the shuffled dataset.
+    \item Extract only the question text, discarding the other source fields.
+    \item Assign the intent label \texttt{oos} and main category
+    \texttt{out\_of\_scope}, and save the records in
+    \texttt{dataset\_OOS.jsonl}.
+\end{enumerate}
+
+Using a fixed random seed makes the selection repeatable provided that
+the source dataset and its ordering remain unchanged. The resulting file
+contains 200 distinct question texts. Examples of the original Czech
+utterances are shown below:
+
+\begin{itemize}
+    \item \emph{Jak staré je zhruba Slunce?}
+    \item \emph{Jak se jmenuje tvůrce Star Treku?}
+    \item \emph{Co je v chemii značkou látkového množství?}
+\end{itemize}
+
+\paragraph{Limitations.}
+The OOS examples originate from a different domain and have a different
+linguistic structure from the synthetic customer messages. Their lengths
+range from 3 to 18 words, with an average of approximately 7.4 words,
+whereas the synthetic customer messages contain between 15 and 58 words.
+Consequently, a classifier may partly rely on message length or question
+structure to distinguish OOS examples. The extraction script assigns
+labels automatically and does not check each question for semantic overlap
+with the supported customer intents. Moreover, general knowledge questions
+do not adequately represent all possible out-of-scope customer requests,
+particularly those that are semantically close to the supported intents.
+These factors should be considered when interpreting the OOS detection
+results.
+
+\section{Annotation and Data Quality Control}
+\label{subsec:annotation}
+% annotation_manual_en.md: annotation rules, intent boundaries and limitations.
+% Distinguish automated checks from any manual annotation actually performed.
+
+\section{Characteristics of the Final Dataset}
+\label{subsec:dataset_characteristics}
+
+The dataset used in the experiments consists of 1,880 Czech utterances
+covering 57 classification labels: 56 customer intents and one OOS class.
+Of these utterances, 1,680 (89.4\%) are synthetic customer messages and
+200 (10.6\%) are questions from CS SQuAD. The following statistics were
+computed directly from the four stored JSONL files before dataset splitting.
+
+\paragraph{Class distribution.}
+Each customer intent contains exactly 30 utterances, ten from each of
+the three generators. The customer classes are therefore balanced at the
+intent level, although the main categories contain different numbers of
+intents. As shown in Table~\ref{tab:dataset_distribution}, Services is
+the largest customer category, containing 540 utterances. The OOS class
+contains approximately 6.7 times as many examples as an individual
+customer intent. Thus, the complete 57-class dataset is not uniformly
+balanced.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Distribution of utterances across the main categories.}
+    \label{tab:dataset_distribution}
+    \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        Category & Labels & Utterances & Share (\%) \\
+        \midrule
+        Orders and payments & 11 & 330 & 17.6 \\
+        Services & 18 & 540 & 28.7 \\
+        Warranty claims and returns & 9 & 270 & 14.4 \\
+        My account & 6 & 180 & 9.6 \\
+        Other & 12 & 360 & 19.1 \\
+        OOS & 1 & 200 & 10.6 \\
+        \midrule
+        Total & 57 & 1,880 & 100.0 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Utterance length and source distribution.}
+All three generators contribute equally to the customer dataset,
+with 560 messages each. However, the average length of the messages differs
+between generators despite the same requested length range. The length was
+calculated as the number of whitespace-separated words, consistently with
+the generation script.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Utterance length statistics by source, measured in words.}
+    \label{tab:dataset_length}
+    \begin{tabular}{@{}lrrrrrr@{}}
+        \toprule
+        Source & Count & Min. & Max. & Mean & Median & SD \\
+        \midrule
+        Claude Haiku & 560 & 25 & 58 & 39.4 & 39 & 5.2 \\
+        Gemini Flash & 560 & 30 & 54 & 42.7 & 43 & 4.1 \\
+        GPT-4o mini & 560 & 15 & 44 & 26.3 & 26 & 5.3 \\
+        \midrule
+        All customer messages & 1,680 & 15 & 58 & 36.1 & 38 & 8.6 \\
+        CS SQuAD (OOS) & 200 & 3 & 18 & 7.4 & 7 & 2.9 \\
+        \midrule
+        Total & 1,880 & 3 & 58 & 33.1 & 36 & 12.1 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Table~\ref{tab:dataset_length} reports the minimum, maximum, mean,
+median and population standard deviation (SD) of utterance lengths.
+Gemini Flash produced the longest messages on average, while GPT-4o mini
+produced considerably shorter messages. These differences demonstrate
+that the generated data have source-specific characteristics even under
+the same generation quotas. They may affect generalisation to an unseen
+generator in the generator-based split.
+
+A more pronounced difference occurs between customer messages and OOS
+questions. In particular, 193 of the 200 OOS questions (96.5\%) contain
+fewer than 15 words, whereas no customer message falls below this threshold.
+This is a potential confounding factor in OOS detection: the classifier
+could exploit length rather than relying solely on the semantic content
+of the input. The extent to which the trained models actually rely on
+this feature has not been established by these descriptive statistics.
+
+\paragraph{Dataset consistency.}
+A read-only check of the stored dataset confirmed that all intent
+identifiers exist in the taxonomy, their main category labels agree
+with the taxonomy, and each generator supplies ten messages per customer
+intent. All synthetic customer messages satisfy the configured word
+length limits. In addition, the complete set of 1,880 utterances was
+checked for exact duplicate texts and duplicate normalised fingerprints
+using the method described in
+Section~\ref{subsec:generator_implementation}. No duplicates of either
+type were found. This does not exclude semantic near-duplicates or
+incorrectly assigned intent labels. These checks establish structural
+consistency rather than semantic annotation accuracy.
+
+\section{Dataset Splitting}
+\label{subsec:splits}
+
+\subsection{Stratified Random Split}
+
+\subsection{Generator-Based Split}
+
+\section{Dataset Limitations}
+
+% 4. Embeddings and classification
+\chapter{Embedding Generation and Classification}
+\label{sec:embeddings}
+
+\section{Computing Text Embeddings}
+
+\section{Baselines}
+
+\section{Training Classification Heads}
+
+\section{Hyperparameter Selection}
+
+% 5. Model fine-tuning
+\chapter{Embedding Model Fine-Tuning}
+\label{sec:fine_tuning}
+
+\section{Training Data Preparation}
+
+\section{Unsloth and LoRA}
+
+\section{Loss Functions}
+
+\section{Training Procedure}
+
+% 6. Quantization
+\chapter{Model Quantization}
+\label{sec:quantization}
+
+\section{Quantization Principles}
+
+\section{Quantization Techniques for CPUs}
+
+\section{Quantization Techniques for GPUs}
+
+\section{Embedding Dimension Reduction}
+
+\section{Implementation of Quantized Variants}
+
+% 7. Experiments
+\chapter{Experiments and Evaluation}
+\label{sec:evaluation}
+
+\section{Evaluation Methodology and Metrics}
+
+\section{Baseline and Fine-Tuned Model Results}
+
+\section{Evaluation with Limited Training Data}
+
+\section{OOS Detection and Confidence Calibration}
+
+\section{Comparison of Quantized Variants}
+
+\section{Latency, Throughput, and Memory Usage}
+
+\section{Discussion of Results and Experimental Limitations}
+
+% 8. Future work
+\chapter{Interface Design and Plan for the Bachelor’s Thesis}
+\label{sec:future_work}
+
+\section{IntentPrediction Interface Design}
+
+\section{Integration Plan for the Agentic Assistant}
+
+% 9. Conclusion
+\chapter{Conclusion}
+\label{sec:conclusion}
+
+% Add bibliographic references while writing each chapter.
+% Temporary heading; later replace it with \bibliography.
+\clearpage
+\chapter*{References}
+\addcontentsline{toc}{chapter}{References}
+
+\end{document}
